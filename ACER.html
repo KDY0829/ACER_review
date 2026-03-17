@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paper Review: ACER (Actor-Critic with Experience Replay)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800&display=swap');
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow: hidden;
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .slide {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            padding: 1.5rem;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            flex-grow: 1;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        .progress-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.05);
+            border-top-left-radius: 1.5rem;
+            border-top-right-radius: 1.5rem;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            /* ACER Theme: Emerald - Violet - Fuchsia */
+            background: linear-gradient(90deg, #10b981, #8b5cf6, #d946ef);
+            transition: width 0.3s ease;
+        }
+
+        .nav-btn {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 0.75rem;
+            border-radius: 9999px;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            background: #f8fafc;
+            transform: scale(1.1);
+            color: #0f172a;
+        }
+
+        .native-graphic {
+            background: #f1f5f9;
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+            margin: auto;
+            width: 100%;
+        }
+
+        .glass-card::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .glass-card::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="presentation-container">
+        <!-- 슬라이드 1: 타이틀 -->
+        <div class="slide active" data-slide="1">
+            <div class="glass-card justify-center items-center text-center">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 4.54%;"></div>
+                </div>
+                <div
+                    class="mb-8 px-6 py-2 bg-violet-100 border border-violet-200 rounded-full text-violet-800 text-lg font-extrabold uppercase tracking-widest shadow-sm">
+                    DeepMind Paper Review</div>
+                <h1
+                    class="text-8xl font-extrabold mb-6 tracking-tight leading-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-fuchsia-600 pb-2">
+                    ACER
+                </h1>
+                <p class="text-3xl text-gray-500 font-extrabold mb-8 tracking-widest uppercase">Actor-Critic with
+                    Experience Replay</p>
+                <p
+                    class="text-xl text-gray-700 max-w-4xl mb-12 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    "A3C의 압도적인 속도와 DQN의 궁극의 샘플 효율성을 하나로 융합하다." <br> Off-Policy Actor-Critic의 수학적 한계를 돌파한 역작
+                </p>
+
+                <div
+                    class="w-full max-w-4xl native-graphic min-h-[240px] py-10 px-4 bg-gray-50 border-gray-200 flex flex-wrap items-center justify-center gap-4 md:gap-8">
+                    <div class="text-center flex flex-col items-center">
+                        <span class="text-6xl drop-shadow-md">🚀</span>
+                        <p
+                            class="text-sm mt-3 font-extrabold text-emerald-600 bg-emerald-50 px-3 py-1 border border-emerald-200 rounded-full shadow-sm">
+                            A3C (On-policy)</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1">빠르고 안정적</p>
+                    </div>
+                    <span class="text-4xl font-extrabold text-gray-400">➕</span>
+                    <div class="text-center flex flex-col items-center">
+                        <span class="text-6xl drop-shadow-md">💾</span>
+                        <p
+                            class="text-sm mt-3 font-extrabold text-blue-600 bg-blue-50 px-3 py-1 border border-blue-200 rounded-full shadow-sm">
+                            DQN (Off-policy)</p>
+                        <p class="text-[10px] font-bold text-gray-500 mt-1">데이터 재활용 (Replay Buffer)</p>
+                    </div>
+                    <span class="text-4xl font-extrabold text-violet-500 animate-pulse ml-2">➔</span>
+                    <div class="text-center flex flex-col items-center transform scale-110 ml-2">
+                        <span class="text-7xl drop-shadow-lg">👑</span>
+                        <p
+                            class="text-sm mt-3 font-extrabold text-fuchsia-600 bg-fuchsia-50 px-4 py-1 border border-fuchsia-200 rounded-full">
+                            ACER</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 2: 목차 -->
+        <div class="slide" data-slide="2">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 9.09%;"></div>
+                </div>
+                <h2 class="text-4xl font-extrabold mb-10 text-gray-800 border-b-2 border-gray-100 pb-4">Table of
+                    Contents</h2>
+                <div class="grid grid-cols-2 gap-12">
+                    <div class="space-y-4">
+                        <h3
+                            class="text-2xl font-extrabold text-emerald-700 bg-emerald-50 px-4 py-2 rounded-lg inline-block">
+                            1. Motivation & Background</h3>
+                        <ul class="space-y-2 ml-4 text-gray-700 font-bold text-base">
+                            <li class="text-violet-600">03. 핵심 수학 기호 및 용어 정리 (Terminology)</li>
+                            <li>04. A3C의 치명적 한계: 데이터 일회용품</li>
+                            <li>05. 우리의 꿈: A3C에 Replay Buffer 달기</li>
+                            <li>06. 왜 Off-Policy Actor-Critic은 불안정할까?</li>
+                        </ul>
+                        <h3
+                            class="text-2xl font-extrabold text-blue-700 bg-blue-50 px-4 py-2 rounded-lg inline-block mt-4">
+                            2. The Importance Sampling Problem</h3>
+                        <ul class="space-y-2 ml-4 text-gray-700 font-bold text-base">
+                            <li>07. Importance Sampling(IS)의 직관적 이해</li>
+                            <li>08. IS의 저주: 분산 폭발 (Variance Explosion)</li>
+                            <li>09. Q-learning은 왜 이 문제가 없을까?</li>
+                        </ul>
+                    </div>
+                    <div class="space-y-4">
+                        <h3
+                            class="text-2xl font-extrabold text-violet-700 bg-violet-50 px-4 py-2 rounded-lg inline-block">
+                            3. ACER's Key Innovations</h3>
+                        <ul class="space-y-2 ml-4 text-gray-700 font-bold text-base">
+                            <li>10. 혁신 1: Retrace 알고리즘 (Q값 추정)</li>
+                            <li>11. 혁신 2: Truncation (가위로 자르기)</li>
+                            <li>12. 혁신 3: Bias Correction (풀로 붙이기)</li>
+                            <li>13. 완성된 Actor Loss 수식의 미학</li>
+                            <li>14. 혁신 4: Efficient Trust Region (급발진 방지)</li>
+                        </ul>
+                        <h3
+                            class="text-2xl font-extrabold text-fuchsia-700 bg-fuchsia-50 px-4 py-2 rounded-lg inline-block mt-4">
+                            4. Architecture & Results</h3>
+                        <ul class="space-y-2 ml-4 text-gray-700 font-bold text-base">
+                            <li>15. ACER의 네트워크 아키텍처</li>
+                            <li>16. ACER 훈련 루프: 현장 실습과 복습의 조화</li>
+                            <li>17. 벤치마크 (Atari): 압도적인 샘플 효율성</li>
+                            <li>18. 연속 제어(Continuous Control)에서의 위력</li>
+                            <li>19~22. Ablation Study 및 핵심 요약</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 3: 용어 정리 -->
+        <div class="slide" data-slide="3">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 13.63%;"></div>
+                </div>
+                <div class="mb-4 text-violet-600 font-bold text-lg">Prerequisite</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">03. 핵심 수학 기호 및 용어 사전 (Terminology)</h2>
+                <p class="text-gray-700 font-bold mb-4">ACER 논문의 복잡한 수학을 쉽게 풀기 위해 반드시 알아야 할 기호들입니다.</p>
+                <div class="grid grid-cols-3 gap-6 h-full items-start mt-2">
+                    <!-- Policies -->
+                    <div class="bg-white p-6 rounded-2xl border-t-8 border-emerald-400 shadow-md">
+                        <h4 class="font-extrabold text-emerald-800 text-xl mb-4 border-b border-gray-200 pb-2">두 개의 정책
+                            (Policies)</h4>
+                        <ul class="space-y-5 text-sm font-medium text-gray-700">
+                            <li class="flex items-start"><strong
+                                    class="text-lg bg-emerald-50 px-2 py-1 rounded border border-emerald-200 mr-3 font-mono shadow-sm w-12 text-center text-emerald-700">$\pi$</strong>
+                                <span><strong>타겟 정책 (Target Policy):</strong> 현재 우리가 <u>업데이트하고 있는 최신 뇌</u>. 이 뇌가 특정 행동을
+                                    할 확률.</span></li>
+                            <li class="flex items-start"><strong
+                                    class="text-lg bg-gray-100 px-2 py-1 rounded border border-gray-300 mr-3 font-mono shadow-sm w-12 text-center">$\mu$</strong>
+                                <span><strong>행동 정책 (Behavior Policy):</strong> 과거에 Replay Buffer에 데이터를 쌓을 당시 <u>옛날 뇌가
+                                        행동했던 확률</u>.</span></li>
+                        </ul>
+                    </div>
+
+                    <!-- Importance Sampling -->
+                    <div
+                        class="bg-white p-6 rounded-2xl border-t-8 border-violet-500 shadow-lg transform scale-105 relative z-10">
+                        <h4 class="font-extrabold text-violet-800 text-xl mb-4 border-b border-gray-200 pb-2">중요도 샘플링
+                            (IS)</h4>
+                        <ul class="space-y-5 text-sm font-medium text-gray-700">
+                            <li class="flex items-start"><strong
+                                    class="text-lg bg-violet-50 px-2 py-1 rounded border border-violet-200 mr-3 font-mono text-violet-700 shadow-sm w-12 text-center">$\rho$</strong>
+                                <span><strong>IS 가중치 (Importance Weight):</strong> 현재 정책 $\pi$와 과거 정책 $\mu$의 비율
+                                    ($\frac{\pi(a|s)}{\mu(a|s)}$). <u>과거 경험을 얼마나 신뢰할지</u> 결정.</span></li>
+                            <li class="flex items-start"><strong
+                                    class="text-lg bg-violet-50 px-2 py-1 rounded border border-violet-200 mr-3 font-mono text-violet-700 shadow-sm w-12 text-center">$c$</strong>
+                                <span><strong>절단된 가중치 (Truncated IS):</strong> $\rho$가 너무 커져 폭발하는 것을 막기 위해 상한선(예: 1)을 씌운
+                                    값. $\min(c, \rho)$.</span></li>
+                        </ul>
+                    </div>
+
+                    <!-- Metrics -->
+                    <div class="bg-white p-6 rounded-2xl border-t-8 border-fuchsia-500 shadow-md">
+                        <h4 class="font-extrabold text-fuchsia-800 text-xl mb-4 border-b border-gray-200 pb-2">ACER 핵심
+                            추정치</h4>
+                        <ul class="space-y-5 text-sm font-medium text-gray-700">
+                            <li class="flex items-start"><strong
+                                    class="text-[14px] bg-fuchsia-50 px-1 py-1 rounded border border-fuchsia-200 mr-2 font-mono text-fuchsia-700 shadow-sm w-16 text-center leading-tight">Retrace</strong>
+                                <span><strong>Retrace 알고리즘:</strong> Off-policy 데이터로도 미래의 목표 점수($Q^{ret}$)를 안전하게 계산하는
+                                    기법.</span></li>
+                            <li class="flex items-start"><strong
+                                    class="text-[14px] bg-gray-100 px-1 py-1 rounded border border-gray-300 mr-2 font-mono shadow-sm w-16 text-center leading-tight">$Q_{\theta_v}$</strong>
+                                <span><strong>비평가 예측치:</strong> Critic 네트워크가 예측한 행동 가치 값.</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PART 1: Motivation ==================== -->
+
+        <!-- 슬라이드 4: A3C의 치명적 한계 -->
+        <div class="slide" data-slide="4">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 18.18%;"></div>
+                </div>
+                <div class="mb-4 text-emerald-600 font-bold text-lg">1. Motivation & Background</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">04. A3C의 치명적 한계: 데이터 일회용품</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            A3C는 수많은 워커(Worker)를 풀어 병렬로 학습하여 엄청나게 "현실의 시간(Wall-clock time)"을 단축시켰습니다.
+                        </p>
+                        <div class="bg-red-50 p-6 rounded-2xl border border-red-200 shadow-sm space-y-4">
+                            <h4 class="font-extrabold text-red-800 text-lg">On-Policy의 비효율성</h4>
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                A3C는 완벽한 <strong>On-policy(온폴리시)</strong> 알고리즘입니다. <br>현재 내 뇌($\pi$)가 직접 부딪히며 겪은 경험만으로
+                                학습해야 수학적으로 수식이 성립합니다. <br><br>
+                                결과적으로 <strong>한 번 학습에 쓴 데이터는 뒤도 안 돌아보고 바로 쓰레기통에 버려야 합니다. (데이터 재활용 불가)</strong>
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative bg-white border border-gray-200 shadow-md p-8 rounded-3xl flex flex-col justify-center items-center gap-6">
+                        <div class="flex items-center justify-around w-full relative">
+                            <div class="flex flex-col items-center z-10 w-[40%]">
+                                <div
+                                    class="bg-emerald-100 border-4 border-emerald-400 p-4 rounded-xl text-center shadow-sm w-full">
+                                    <span class="text-4xl">🎮</span>
+                                    <span class="font-extrabold text-emerald-800 block mt-2">게임 플레이</span>
+                                    <span class="text-xs text-gray-600 font-bold">(데이터 수집)</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col items-center">
+                                <span class="text-xl text-gray-400 font-bold bg-white px-2">1번 학습</span>
+                                <span class="text-3xl text-gray-400 font-extrabold">➔</span>
+                            </div>
+
+                            <div class="flex flex-col items-center z-10 w-[40%] transform scale-110">
+                                <div
+                                    class="bg-red-100 border-4 border-red-400 p-4 rounded-xl text-center shadow-lg w-full">
+                                    <span class="text-4xl">🗑️</span>
+                                    <span class="font-extrabold text-red-800 block mt-2">즉시 폐기!</span>
+                                    <span class="text-xs text-gray-600 font-bold">(Replay Buffer 없음)</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p
+                            class="text-center font-extrabold text-gray-600 mt-4 bg-gray-100 px-6 py-2 rounded-full w-full">
+                            게임 시뮬레이터에서는 가능하지만, 실제 로봇에겐 너무 가혹하다!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 5: 우리의 꿈 -->
+        <div class="slide" data-slide="5">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 22.72%;"></div>
+                </div>
+                <div class="mb-4 text-emerald-600 font-bold text-lg">1. Motivation & Background</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">05. 우리의 꿈: A3C에 Replay Buffer 달기</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-emerald-50 p-6 rounded-2xl border border-emerald-200 shadow-sm">
+                            "A3C처럼 Actor-Critic 구조로 안정성을 챙기면서, DQN처럼 Replay Buffer를 써서 과거 데이터를 재활용(Off-policy) 할 수 없을까?"
+                        </p>
+                        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-4">
+                            <ul class="space-y-4 text-base text-gray-600 font-medium">
+                                <li class="flex items-center gap-3"><span class="text-2xl">🔥</span> <strong>DQN의
+                                        무기:</strong> 수백만 개의 과거 기억(Replay Buffer)을 섞어서 계속 우려먹는 궁극의 샘플 효율성.</li>
+                                <li class="flex items-center gap-3"><span class="text-2xl">🎭</span> <strong>A3C의
+                                        무기:</strong> 점수(Value) 뿐만 아니라 행동 확률(Policy)도 직접 출력하여 연속/이산 환경 모두에서 매우 안정적.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative p-8 bg-gray-900 border-4 border-gray-700 shadow-xl flex items-center justify-center rounded-3xl overflow-hidden">
+                        <div
+                            class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2)_0%,transparent_70%)]">
+                        </div>
+                        <div class="flex items-center justify-around w-full relative z-10 px-4">
+                            <div class="flex flex-col items-center">
+                                <span class="text-6xl drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]">🏃‍♂️</span>
+                                <span
+                                    class="text-xs font-bold text-emerald-300 mt-4 bg-gray-800 px-3 py-1 rounded border border-gray-600">A3C
+                                    (안정성)</span>
+                            </div>
+
+                            <span class="text-4xl text-gray-400 font-extrabold">➕</span>
+
+                            <div class="flex flex-col items-center">
+                                <span class="text-6xl drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]">💾</span>
+                                <span
+                                    class="text-xs font-bold text-blue-300 mt-4 bg-gray-800 px-3 py-1 rounded border border-gray-600">Replay
+                                    Buffer (효율성)</span>
+                            </div>
+
+                            <span class="text-4xl text-gray-400 font-extrabold">➔</span>
+
+                            <div class="flex flex-col items-center transform scale-110">
+                                <span class="text-7xl drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]">👑</span>
+                                <span
+                                    class="text-sm font-extrabold text-white mt-4 bg-gradient-to-r from-emerald-500 to-violet-500 border border-white px-4 py-2 rounded-full shadow-lg animate-pulse">ACER</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 6: Off-Policy Actor-Critic의 악몽 -->
+        <div class="slide" data-slide="6">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 27.27%;"></div>
+                </div>
+                <div class="mb-4 text-emerald-600 font-bold text-lg">1. Motivation & Background</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">06. 왜 Off-Policy Actor-Critic은 불안정할까?</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <div class="bg-red-50 p-6 border-l-8 border-red-500 rounded-r-2xl shadow-sm space-y-3">
+                            <h4 class="font-extrabold text-red-800 text-lg">Policy Mismatch (정책 불일치 현상)</h4>
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                Buffer에 들어있는 옛날 데이터는, 옛날의 내 뇌($\mu$)가 결정해서 움직였던 궤적들입니다.<br><br>
+                                지금 훨씬 똑똑해진 내 뇌($\pi$)를 업데이트해야 하는데, <strong>"과거의 멍청했던 뇌가 했던 행동(데이터)을 보고, 지금의 내가 배울 점을 얻어낼
+                                    수 있는가?"</strong>라는 치명적인 수학적 모순이 발생합니다.
+                            </p>
+                        </div>
+                        <div class="bg-white border border-gray-200 p-5 rounded-xl shadow-sm">
+                            <p class="text-base font-extrabold text-red-600 mb-1">💡 직관적 비유</p>
+                            <p class="text-sm text-gray-600 font-bold">"F1 레이서(현재 $\pi$)가 되기 위해, 초보 운전자(과거 $\mu$)의 블랙박스
+                                영상을 보고 운전을 배울 수 있을까?" ➔ 그대로 따라했다간 사고가 납니다!</p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative p-8 bg-white border border-gray-200 shadow-md rounded-3xl flex flex-col justify-center items-center gap-8">
+                        <div class="flex justify-around w-full items-center">
+                            <!-- Old Policy -->
+                            <div class="flex flex-col items-center">
+                                <div class="text-6xl drop-shadow-md">👶🚗</div>
+                                <span
+                                    class="bg-gray-100 px-3 py-1 rounded text-sm font-bold mt-4 shadow-sm border border-gray-300">과거의
+                                    나 ($\mu$)</span>
+                                <span class="text-[10px] text-gray-500 font-bold mt-1">Replay Buffer 속 데이터</span>
+                            </div>
+
+                            <div class="flex flex-col items-center">
+                                <span class="text-4xl text-red-500 font-extrabold">≠</span>
+                                <span class="text-xs bg-red-100 text-red-800 font-bold px-2 py-0.5 rounded mt-1">판단 기준이
+                                    다름!</span>
+                            </div>
+
+                            <!-- New Policy -->
+                            <div class="flex flex-col items-center transform scale-110">
+                                <div class="text-7xl drop-shadow-lg">🏎️😎</div>
+                                <span
+                                    class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded text-sm font-extrabold mt-4 shadow-md border border-emerald-300">현재의
+                                    나 ($\pi$)</span>
+                                <span class="text-[10px] text-gray-500 font-bold mt-1">업데이트 할 신경망</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PART 2: Importance Sampling ==================== -->
+
+        <!-- 슬라이드 7: Importance Sampling (IS) -->
+        <div class="slide" data-slide="7">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 31.81%;"></div>
+                </div>
+                <div class="mb-4 text-blue-600 font-bold text-lg">2. The Importance Sampling Problem</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">07. 수학적 구원자: Importance Sampling (IS)</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            초보자(과거 데이터)의 영상을 보고도 고수가 학습할 수 있는 방법론입니다.
+                        </p>
+                        <div class="bg-blue-50 p-6 border-l-8 border-blue-500 rounded-r-2xl shadow-sm space-y-4">
+                            <p
+                                class="text-lg font-mono font-bold text-blue-900 bg-white p-3 rounded text-center shadow-inner border border-blue-200">
+                                $\rho_t = \frac{\pi(a_t|s_t)}{\mu(a_t|s_t)}$
+                            </p>
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                데이터의 확률 비율($\rho$)을 가중치(Weight)로 곱해줍니다.<br>
+                                • <strong class="text-blue-600">$\pi$도 좋아하고 $\mu$도 좋아한 행동 ($\rho \approx 1$):</strong>
+                                "이건 배울 만해!" 정상적으로 학습.<br>
+                                • <strong class="text-red-500">$\mu$는 했지만 $\pi$는 절대 안 할 행동 ($\rho \approx 0$):</strong>
+                                "초보자나 하는 짓이야." 완전히 무시함.
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative p-8 bg-white border border-gray-200 shadow-md rounded-3xl flex flex-col justify-center gap-6">
+                        <!-- Example 1 -->
+                        <div
+                            class="w-full flex items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-300">
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="text-3xl">🚦🛑</span>
+                                <span class="text-xs font-bold text-gray-500 mt-1">빨간불에 정지 (데이터)</span>
+                            </div>
+                            <span class="text-xl font-bold text-gray-400">➔</span>
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="font-mono text-blue-700 font-bold bg-blue-100 px-2 rounded">$\rho =
+                                    \frac{0.9}{0.8} \approx 1.1$</span>
+                            </div>
+                            <span class="text-xl font-bold text-gray-400">➔</span>
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="text-2xl">✅</span>
+                                <span class="text-xs font-extrabold text-blue-600 mt-1">학습 수용!</span>
+                            </div>
+                        </div>
+
+                        <!-- Example 2 -->
+                        <div
+                            class="w-full flex items-center justify-between bg-gray-50 p-4 rounded-xl border border-gray-300 mt-2">
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="text-3xl">🚦🚗💥</span>
+                                <span class="text-xs font-bold text-gray-500 mt-1">빨간불에 직진 (데이터)</span>
+                            </div>
+                            <span class="text-xl font-bold text-gray-400">➔</span>
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="font-mono text-red-700 font-bold bg-red-100 px-2 rounded">$\rho =
+                                    \frac{0.01}{0.5} \approx 0.02$</span>
+                            </div>
+                            <span class="text-xl font-bold text-gray-400">➔</span>
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="text-2xl">❌</span>
+                                <span class="text-xs font-extrabold text-red-600 mt-1">무시해버림!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 8: IS의 저주 -->
+        <div class="slide" data-slide="8">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 36.36%;"></div>
+                </div>
+                <div class="mb-4 text-blue-600 font-bold text-lg">2. The Importance Sampling Problem</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">08. IS의 저주: 분산 폭발 (Variance Explosion)</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <div class="bg-red-50 p-6 border-l-8 border-red-500 rounded-r-2xl shadow-sm space-y-4">
+                            <h4 class="font-extrabold text-red-800 text-xl">곱하기의 나비효과</h4>
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                강화학습은 미래의 보상을 끌어와야 하므로, 1스텝이 아니라 t번째부터 끝까지의 모든 IS 가중치($\rho$)를 <strong>연쇄적으로
+                                    곱해야</strong> 합니다.<br>
+                                $\rho_t \times \rho_{t+1} \times \rho_{t+2} \dots $<br><br>
+                                1보다 살짝 큰 값(예: 1.5)이 수십 번 곱해지면 숫자가 <strong>수억(Infinity)으로 폭발</strong>하고, 1보다 작은 값이 곱해지면
+                                <strong>0으로 소멸</strong>해버립니다. 그래디언트가 우주로 날아가 버리죠.
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative bg-gray-800 shadow-xl border-4 border-gray-600 p-8 rounded-3xl flex flex-col justify-center items-center gap-6 overflow-hidden">
+                        <div
+                            class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.2)_0%,transparent_70%)] animate-pulse">
+                        </div>
+                        <div class="z-10 flex flex-col items-center w-full">
+                            <span
+                                class="text-gray-300 font-mono text-lg bg-gray-900 px-4 py-2 rounded-xl border border-gray-500 shadow-inner w-[90%] text-center break-all">
+                                $\prod_{i=t}^k \rho_i = 1.2 \times 1.5 \times 1.3 \times 1.8 \dots$
+                            </span>
+                            <span class="text-4xl text-gray-400 font-bold my-4">⬇️</span>
+                            <div
+                                class="bg-red-500 text-white font-extrabold text-4xl px-8 py-6 rounded-2xl shadow-[0_0_30px_rgba(239,68,68,0.8)] border-4 border-white transform scale-110">
+                                9,999,999,999 💥
+                            </div>
+                            <span class="text-red-300 text-sm font-bold mt-4 bg-gray-900 px-3 py-1 rounded">Variance
+                                Explodes! (학습 불가능)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 9: Q-learning은 왜 안전한가 -->
+        <div class="slide" data-slide="9">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 40.9%;"></div>
+                </div>
+                <div class="mb-4 text-blue-600 font-bold text-lg">2. The Importance Sampling Problem</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">09. Q-learning은 왜 이 문제가 없을까?</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            DQN 같은 가치 기반(Value-based) 오프폴리시 모델은 IS를 아예 쓰지 않습니다.
+                        </p>
+                        <div class="bg-blue-50 border-l-8 border-blue-500 p-6 rounded-r-2xl shadow-sm space-y-4">
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                Q-learning의 벨만 방정식 우변(Target)은 $\max_{a'} Q(s', a')$ 입니다. <br><br>
+                                과거의 에이전트($\mu$)가 $s'$에서 바보 같은 짓을 했더라도, <strong>Q-learning은 그냥 그 상태에서 자신이 아는 최고의 행동($\max
+                                    Q$)의 가치를 끌어다 쓰기 때문에</strong> 정책의 불일치 현상이 목표값 계산에 개입하지 않습니다.<br>
+                                ➔ 하지만 연속 제어(Continuous)에서는 $\max$ 연산이 불가능하죠!
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative p-8 bg-white border border-gray-200 shadow-md rounded-3xl flex flex-col justify-center items-center gap-8">
+                        <div class="flex justify-around w-full items-center">
+                            <!-- Buffer data -->
+                            <div class="flex flex-col items-center w-1/3">
+                                <span class="text-5xl drop-shadow-md mb-2">👶🗑️</span>
+                                <span
+                                    class="bg-gray-100 text-gray-600 font-bold px-3 py-1 rounded text-xs text-center border border-gray-300 shadow-sm">초보자의
+                                    쓰레기<br>행동 데이터</span>
+                            </div>
+
+                            <span class="text-2xl text-blue-500 font-extrabold">➔</span>
+
+                            <!-- DQN Max Operator -->
+                            <div class="flex flex-col items-center w-1/2 transform scale-110">
+                                <div class="bg-blue-100 border-4 border-blue-400 p-4 rounded-xl shadow-md text-center">
+                                    <span class="font-extrabold text-blue-900 text-xl block mb-2">DQN ($\max Q$)</span>
+                                    <span
+                                        class="bg-white px-2 py-1 rounded text-xs font-bold text-gray-600 shadow-inner">"네가
+                                        뭘 했든 난 내 식대로<br>가장 좋은 점수를 칠거야"</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="bg-gray-800 text-white px-6 py-2 rounded-full font-bold text-xs shadow-md">
+                            IS 가중치가 아예 필요 없는 사기적인 수식 🪄
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PART 3: ACER's Key Innovations ==================== -->
+
+        <!-- 슬라이드 10: Innovation 1 - Retrace -->
+        <div class="slide" data-slide="10">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 45.45%;"></div>
+                </div>
+                <div class="mb-4 text-violet-600 font-bold text-lg">3. ACER's Key Innovations</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">10. 혁신 1: Retrace 알고리즘 (안전한 Q값 추정)</h2>
+                <div class="grid grid-cols-1 gap-6 h-full items-center">
+                    <p class="text-xl text-gray-700 font-bold px-4 text-center">
+                        연속 제어에서도 Q-learning처럼 안전하게 목표 가치($Q^{ret}$)를 계산하기 위해 <strong>Retrace</strong>라는 기법을 도입합니다.
+                    </p>
+
+                    <div
+                        class="bg-gray-800 p-8 rounded-3xl shadow-xl w-[95%] mx-auto relative flex flex-col items-center justify-center gap-6 overflow-hidden">
+                        <div class="absolute -right-6 -top-6 text-9xl opacity-10">✂️</div>
+
+                        <span class="text-violet-400 font-bold text-sm tracking-widest uppercase">Retrace Return
+                            Formula</span>
+                        <div
+                            class="text-lg overflow-x-auto w-full text-center py-4 font-mono font-bold tracking-wider text-white bg-gray-900 rounded-xl border border-gray-600 p-4 z-10">
+                            $$ Q^{ret}(s_t, a_t) = r_t + \gamma V(s_{t+1}) + \gamma \color{#f43f5e}{\bar{\rho}_{t+1}}
+                            [Q^{ret}(s_{t+1}, a_{t+1}) - Q(s_{t+1}, a_{t+1})] $$
+                        </div>
+
+                        <div class="bg-violet-900 px-4 py-2 rounded-lg border border-violet-500 shadow-sm z-10">
+                            <span class="text-white font-mono text-sm">$\bar{\rho}_t = \min\left(c,
+                                \frac{\pi(a_t|s_t)}{\mu(a_t|s_t)}\right)$</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8 w-[90%] mx-auto mt-2">
+                        <div class="bg-violet-50 border-l-8 border-violet-500 p-6 rounded-xl shadow-sm">
+                            <span class="font-extrabold text-violet-800 text-lg mb-2 block">IS에 가위질 (Capping)</span>
+                            <p class="text-sm font-medium text-gray-700">연쇄 곱셈으로 숫자가 터지는 걸 막기 위해, 아무리 IS 가중치($\rho$)가 커도
+                                <strong>최대값 $c$ (보통 1)로 잘라버립니다. (Truncation)</strong></p>
+                        </div>
+                        <div class="bg-blue-50 border-l-8 border-blue-500 p-6 rounded-xl shadow-sm">
+                            <span class="font-extrabold text-blue-800 text-lg mb-2 block">가치망(V)의 개입</span>
+                            <p class="text-sm font-medium text-gray-700">잘라내서 버려진 오차만큼을, <strong>내부적으로 갖고 있는 V(Critic)
+                                    모델의 추정치로 부드럽게 메워줍니다.</strong> 분산 폭발 원천 차단!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 11: Innovation 2 - Truncation -->
+        <div class="slide" data-slide="11">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 50%;"></div>
+                </div>
+                <div class="mb-4 text-violet-600 font-bold text-lg">3. ACER's Key Innovations</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">11. 혁신 2: Actor 그래디언트의 Truncation</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            이제 행동을 수정하는 Actor의 그래디언트를 계산할 차례입니다. 여기에도 IS $\rho$ 가 들어갑니다.
+                        </p>
+                        <div class="bg-rose-50 p-6 border-l-8 border-rose-500 rounded-r-2xl shadow-sm space-y-4">
+                            <h4 class="font-extrabold text-rose-800 text-lg">가위로 싹둑 자르기 (Clipping)</h4>
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                $\rho_t \nabla_\theta \log \pi_\theta(a_t|s_t) \cdot A^{ret}_t$<br>
+                                앞서 배운 대로 $\rho_t$가 폭주하면 파라미터가 박살납니다. 그래서 여기서도 <strong>$\min(c, \rho_t)$</strong> 로 과감하게
+                                상한선을 쳐서 잘라냅니다.<br><br>
+                                ⚠️ 하지만! 그래디언트를 임의로 잘라내면 원래 목표지점에서 벗어나는 <strong>편향(Bias)</strong>이 심각하게 발생하여 엉뚱한 길로 학습하게
+                                됩니다.
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic h-full min-h-[350px] relative p-8 bg-white border border-gray-200 shadow-md rounded-3xl flex flex-col justify-end pl-14 pb-12">
+                        <div class="absolute left-12 top-10 bottom-12 w-1 bg-gray-300"></div>
+                        <div class="absolute left-12 bottom-12 right-10 h-1 bg-gray-300"></div>
+                        <span class="absolute top-4 left-4 text-sm font-extrabold text-gray-500">IS Weight ($\rho$)
+                            Value</span>
+
+                        <!-- Limit Line -->
+                        <div class="absolute bottom-[40%] left-12 right-10 border-t-4 border-red-500 border-dashed z-0">
+                        </div>
+                        <span class="absolute bottom-[42%] right-4 text-xs font-bold text-red-600 bg-white px-1">Limit
+                            (c = 10)</span>
+
+                        <!-- Graph Line -->
+                        <svg class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 100 100"
+                            preserveAspectRatio="none">
+                            <path d="M 20 80 Q 40 70 50 10 T 80 80" fill="none" stroke="#9ca3af" stroke-width="2"
+                                stroke-dasharray="4,4" vector-effect="non-scaling-stroke" />
+                            <!-- Clipped flat line -->
+                            <path d="M 20 80 L 40 60 L 60 60 L 80 80" fill="none" stroke="#8b5cf6" stroke-width="5"
+                                vector-effect="non-scaling-stroke" />
+                        </svg>
+
+                        <div
+                            class="absolute top-[25%] left-[40%] bg-red-100 text-red-800 px-3 py-1 font-extrabold rounded shadow-sm text-xs border border-red-300 transform -rotate-12">
+                            잘려나간 엄청난 정보량 (Bias 발생!)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 12: Innovation 3 - Bias Correction -->
+        <div class="slide" data-slide="12">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 54.54%;"></div>
+                </div>
+                <div class="mb-4 text-violet-600 font-bold text-lg">3. ACER's Key Innovations</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">12. 혁신 3: Bias Correction (풀로 붙이기)</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            ACER가 수학적으로 가장 우아하게 빛나는 순간입니다. 잘라낸 부분의 오차를 어떻게 완벽하게 메울까요?
+                        </p>
+                        <div class="bg-violet-50 p-6 border-l-8 border-violet-500 rounded-r-2xl shadow-sm space-y-4">
+                            <h4 class="font-extrabold text-violet-900 text-lg">가치망(Q)을 이용한 오차 보정</h4>
+                            <p class="text-base text-gray-800 font-bold leading-relaxed">
+                                $\rho$가 한계치 $c$를 초과해서 잘려나갔다는 것은, $\pi$는 이 행동을 무지 좋아하는데 과거의 $\mu$는 거의 안 했다는 뜻입니다.<br><br>
+                                잘려나간 윗부분($\rho - c > 0$)에 대해서는, 실제 데이터($r$)를 쓰는 대신 <strong>Critic 신경망이 내부적으로 예측한 $Q_w(s,
+                                    a)$ 값을 사용하여 적분(기댓값)으로 보정항(Correction Term)을 더해줍니다.</strong>
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative p-6 bg-white shadow-sm border border-gray-200 rounded-3xl flex flex-col justify-center items-center gap-6">
+                        <div class="w-full flex items-center justify-around">
+                            <!-- Truncated Data -->
+                            <div class="flex flex-col items-center w-[40%]">
+                                <div
+                                    class="bg-gray-100 border-2 border-gray-300 p-4 rounded-xl text-center shadow-inner w-full">
+                                    <span class="text-4xl mb-2 block">✂️</span>
+                                    <span class="font-bold text-gray-700 text-sm">안전하게 잘라낸<br>실제 버퍼 데이터</span>
+                                </div>
+                            </div>
+
+                            <span class="text-4xl text-gray-300 font-extrabold">➕</span>
+
+                            <!-- Correction Term -->
+                            <div class="flex flex-col items-center w-[40%] transform scale-105">
+                                <div
+                                    class="bg-violet-100 border-4 border-violet-400 p-4 rounded-xl text-center shadow-md w-full relative">
+                                    <span class="absolute -top-3 -right-3 text-3xl">🩹</span>
+                                    <span class="text-4xl mb-2 block">🧠</span>
+                                    <span class="font-extrabold text-violet-800 text-sm">Q신경망의 뇌피셜로<br>부족한 부분
+                                        풀칠하기</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div
+                            class="bg-gray-800 text-white px-6 py-3 rounded-full text-sm font-bold shadow-md w-[90%] text-center mt-2">
+                            분산은 억제(자르기)하면서 편향은 완벽히 제거(풀칠)하는 마술! ✨
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 13: Full Actor Loss -->
+        <div class="slide" data-slide="13">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 59%;"></div>
+                </div>
+                <div class="mb-4 text-violet-600 font-bold text-lg">3. ACER's Key Innovations</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">13. 완성된 Actor 그래디언트 수식의 미학</h2>
+                <div class="grid grid-cols-1 gap-6 h-full items-center">
+                    <p class="text-xl text-gray-700 font-bold px-4 text-center">
+                        가위질(Truncation)과 풀칠(Bias Correction)이 결합된, ACER 논문의 시그니처 수식입니다.
+                    </p>
+
+                    <div
+                        class="bg-gray-800 p-8 rounded-3xl shadow-xl w-[95%] mx-auto relative flex flex-col items-center justify-center gap-4">
+                        <div
+                            class="text-xl overflow-x-auto w-full text-center py-6 font-mono font-bold tracking-wider text-white bg-gray-900 rounded-xl border border-gray-600 p-4 relative z-10 leading-loose">
+                            $$ \hat{g}^{acer} = \color{#10b981}{\bar{\rho}_t \nabla_\theta \log \pi_\theta(a_t|s_t)
+                            \left[ Q^{ret}_t - V_{\theta_v}(s_t) \right]} $$<br>
+                            $$ \color{#a78bfa}{+ \mathbb{E}_{a \sim \pi} \left[ \max\left(0, \frac{\rho_t(a) -
+                            c}{\rho_t(a)}\right) \nabla_\theta \log \pi_\theta(a|s_t) \left[ Q_{\theta_v}(s_t, a) -
+                            V_{\theta_v}(s_t) \right] \right]} $$
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8 w-[95%] mx-auto mt-2">
+                        <div
+                            class="bg-emerald-50 border-l-8 border-emerald-500 p-6 rounded-xl shadow-sm flex flex-col justify-center">
+                            <span class="font-extrabold text-emerald-800 text-base mb-1">상단: Truncated IS (가위질)</span>
+                            <p class="text-sm font-medium text-gray-700">실제 Replay Buffer에서 가져온 데이터를 $\min(c, \rho)$ 로
+                                상한선을 씌워 안전하게 업데이트.</p>
+                        </div>
+                        <div
+                            class="bg-violet-50 border-l-8 border-violet-500 p-6 rounded-xl shadow-sm flex flex-col justify-center">
+                            <span class="font-extrabold text-violet-800 text-base mb-1">하단: Bias Correction (풀칠)</span>
+                            <p class="text-sm font-medium text-gray-700">c를 넘어서 잘려나간 만큼($\max(0, \dots)$), 뇌피셜
+                                가치망($Q_{\theta_v}$)의 예측치로 가상의 기울기를 생성해 더해줌.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 14: Efficient TRPO -->
+        <div class="slide" data-slide="14">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 63.63%;"></div>
+                </div>
+                <div class="mb-4 text-violet-600 font-bold text-lg">3. ACER's Key Innovations</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">14. 혁신 4: Efficient Trust Region (급발진 방지)</h2>
+                <div class="grid grid-cols-2 gap-10 items-center h-full">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            위에서 구한 완벽한 그래디언트($\hat{g}$)로 바로 업데이트를 때려버려도 될까요?
+                        </p>
+                        <div class="bg-fuchsia-50 p-6 border-l-8 border-fuchsia-500 rounded-r-2xl shadow-sm space-y-4">
+                            <p class="text-base text-gray-800 font-bold leading-relaxed">
+                                아직 위험합니다. Off-policy 환경에서는 한 번의 큰 업데이트로 정책이 붕괴될(절벽에서 떨어질) 위험이 큽니다.<br><br>
+                                ACER는 <strong>"과거 평균 정책(Running Average Policy, $\pi_a$)"</strong>이라는 안정적인 닻(Anchor)을
+                                만들고, 방금 구한 그래디언트 방향으로 가되 <strong>이 평균 정책과 너무 달라지지 않는 선(KL Divergence 제약)까지만
+                                    움직이도록</strong> 안전장치를 하나 더 추가합니다. (TRPO의 아주 가볍고 효율적인 버전)
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative p-8 bg-white border border-gray-200 shadow-md rounded-3xl flex flex-col justify-center items-center gap-8">
+                        <div class="relative w-full h-40 flex items-center justify-center">
+                            <!-- Anchor -->
+                            <div class="absolute left-[20%] flex flex-col items-center z-20">
+                                <div
+                                    class="w-16 h-16 bg-gray-200 border-4 border-gray-400 rounded-full flex items-center justify-center text-2xl shadow-sm">
+                                    ⚓</div>
+                                <span
+                                    class="text-[10px] font-extrabold text-gray-600 mt-2 bg-gray-100 px-2 py-1 rounded">과거
+                                    평균 정책 ($\pi_a$)</span>
+                            </div>
+
+                            <!-- KL Constraint -->
+                            <svg class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 100 100"
+                                preserveAspectRatio="none">
+                                <path d="M 25 50 L 75 50" fill="none" stroke="#d946ef" stroke-width="4"
+                                    stroke-dasharray="4,4" vector-effect="non-scaling-stroke" />
+                                <path d="M 75 40 L 75 60" fill="none" stroke="#d946ef" stroke-width="4"
+                                    vector-effect="non-scaling-stroke" />
+                            </svg>
+                            <span
+                                class="absolute top-[30%] left-1/2 transform -translate-x-1/2 text-[10px] font-bold text-fuchsia-700 bg-white px-2 py-1 rounded-full shadow-sm border border-fuchsia-300 z-30">KL
+                                제약 (Trust Region)</span>
+
+                            <!-- RL Model moving -->
+                            <div class="absolute right-[20%] flex flex-col items-center z-20">
+                                <div
+                                    class="w-16 h-16 bg-violet-100 border-4 border-violet-500 rounded-full flex items-center justify-center text-2xl shadow-lg transform translate-x-6">
+                                    🏃‍♂️</div>
+                                <span
+                                    class="text-[10px] font-extrabold text-violet-800 mt-2 bg-violet-50 px-2 py-1 rounded border border-violet-200 text-center">업데이트
+                                    되는<br>현재 정책 ($\pi$)</span>
+                            </div>
+                        </div>
+                        <div class="bg-gray-800 text-white px-6 py-2 rounded-full text-xs font-bold shadow-md">
+                            💡 복잡한 행렬 역연산 없이 안전한 보폭(Step) 확보!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== PART 4: Architecture & Results ==================== -->
+
+        <!-- 슬라이드 15: Architecture -->
+        <div class="slide" data-slide="15">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 68.18%;"></div>
+                </div>
+                <div class="mb-4 text-fuchsia-600 font-bold text-lg">4. Architecture & Results</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">15. ACER의 네트워크 아키텍처</h2>
+                <div class="grid grid-cols-2 gap-10 h-full items-center">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            ACER는 이산 행동(Discrete Action) 공간을 위해 하나의 거대한 <strong>공유 신경망(Shared Architecture)</strong>을
+                            사용합니다.
+                        </p>
+                        <div class="bg-fuchsia-50 p-6 rounded-xl border border-fuchsia-200 shadow-sm space-y-4">
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                앞단에 CNN(또는 LSTM)을 두어 상태 $s$의 특징을 추출하고, 마지막에 머리가 두 갈래로 나뉩니다.<br><br>
+                                1. <strong>Policy Head ($\pi$):</strong> 각 버튼을 누를 확률 (Softmax)<br>
+                                2. <strong>Q-Value Head ($Q$):</strong> 각 버튼을 눌렀을 때의 점수. (여기서 $V(s) = \sum_a \pi(a|s)
+                                Q(s,a)$ 로 간단히 계산되므로 별도의 V Head가 필요 없습니다.)
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic h-full min-h-[350px] relative bg-white border border-gray-200 shadow-md p-6 rounded-3xl flex flex-col justify-center items-center gap-6">
+
+                        <div class="flex flex-col items-center w-full">
+                            <div
+                                class="bg-gray-100 px-6 py-3 rounded-lg font-bold text-gray-700 border border-gray-300 shadow-sm text-sm">
+                                Input Image ($s$)</div>
+                            <span class="text-xl my-2 text-gray-400 font-bold">⬇</span>
+
+                            <div
+                                class="bg-indigo-100 border-4 border-indigo-400 px-10 py-5 rounded-xl text-center shadow-md font-extrabold text-indigo-900 w-3/4">
+                                Shared CNN / LSTM<br>
+                                <span class="text-[10px] font-medium text-indigo-700 block mt-1">(특징 추출)</span>
+                            </div>
+
+                            <div class="flex justify-between w-[95%] mt-6">
+                                <!-- Actor Branch -->
+                                <div class="flex flex-col items-center w-[45%]">
+                                    <div class="h-6 w-1 bg-emerald-400 mb-2"></div>
+                                    <div
+                                        class="bg-emerald-50 border-2 border-emerald-400 p-4 rounded-xl w-full text-center shadow-sm">
+                                        <span class="font-extrabold text-emerald-800 text-sm">Policy
+                                            ($\pi_\theta$)</span>
+                                        <div
+                                            class="bg-white mt-2 px-2 py-1 rounded text-[10px] font-bold border border-emerald-200">
+                                            [상: 0.1, 하: 0.8, ...]</div>
+                                    </div>
+                                </div>
+
+                                <!-- Critic Branch -->
+                                <div class="flex flex-col items-center w-[45%]">
+                                    <div class="h-6 w-1 bg-fuchsia-400 mb-2"></div>
+                                    <div
+                                        class="bg-fuchsia-50 border-2 border-fuchsia-400 p-4 rounded-xl w-full text-center shadow-sm">
+                                        <span class="font-extrabold text-fuchsia-800 text-sm">Action Value
+                                            ($Q_{\theta_v}$)</span>
+                                        <div
+                                            class="bg-white mt-2 px-2 py-1 rounded text-[10px] font-bold border border-fuchsia-200">
+                                            [상: 5.2, 하: 9.8, ...]</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 16: Training Loop -->
+        <div class="slide" data-slide="16">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 72.72%;"></div>
+                </div>
+                <div class="mb-4 text-fuchsia-600 font-bold text-lg">4. Architecture & Results</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">16. ACER 훈련 루프: 현장 실습과 복습의 조화</h2>
+                <div class="flex flex-col gap-4 h-full justify-center">
+                    <p
+                        class="text-xl text-gray-700 font-bold bg-white p-4 rounded-xl border border-gray-200 shadow-sm text-center w-[95%] mx-auto">
+                        ACER는 A3C처럼 실시간으로 데이터를 모아 학습(On-policy)한 뒤, 여유 시간에 버퍼에서 과거 데이터를 꺼내 복습(Off-policy)합니다.
+                    </p>
+
+                    <div
+                        class="native-graphic w-full flex-grow bg-slate-50 border-2 border-slate-200 p-6 rounded-3xl flex flex-col justify-center shadow-inner relative gap-4">
+
+                        <div
+                            class="flex items-center justify-between w-[95%] mx-auto bg-white p-5 rounded-2xl shadow-md border border-gray-300 relative z-10">
+                            <span
+                                class="absolute -top-3 left-4 bg-emerald-500 text-white text-[10px] font-extrabold px-3 py-1 rounded-full shadow-sm">1.
+                                현장 실습 (On-Policy)</span>
+                            <div class="flex flex-col items-center">
+                                <span class="text-3xl mb-2">🕹️</span>
+                                <span class="font-extrabold text-gray-800 text-sm">Play $t_{max}$ steps</span>
+                            </div>
+                            <span class="text-gray-400 font-bold text-2xl">➔</span>
+                            <div class="flex flex-col items-center">
+                                <span class="text-3xl mb-2">🧠</span>
+                                <span class="font-extrabold text-blue-700 text-sm">Update Params</span>
+                                <span class="text-[10px] text-gray-500 font-mono">Like A3C ($\rho=1$)</span>
+                            </div>
+                            <span class="text-gray-400 font-bold text-2xl">➔</span>
+                            <div class="flex flex-col items-center">
+                                <span class="text-3xl mb-2">📥</span>
+                                <span class="font-extrabold text-gray-800 text-sm">Store to Buffer</span>
+                            </div>
+                        </div>
+
+                        <div class="text-center text-gray-500 font-bold text-2xl my-1">➕</div>
+
+                        <div
+                            class="flex items-center justify-between w-[95%] mx-auto bg-fuchsia-50 p-5 rounded-2xl shadow-md border-2 border-fuchsia-300 relative z-10 transform scale-[1.02]">
+                            <span
+                                class="absolute -top-3 left-4 bg-fuchsia-600 text-white text-[10px] font-extrabold px-3 py-1 rounded-full shadow-sm">2.
+                                야간 복습 (Off-Policy) : Replay Ratio $n$회 반복</span>
+                            <div class="flex flex-col items-center w-[30%]">
+                                <span class="text-3xl mb-2">💾</span>
+                                <span class="font-extrabold text-gray-800 text-sm">Sample Trajectory</span>
+                                <span class="text-[10px] text-gray-500 font-mono">과거 데이터 꺼내기</span>
+                            </div>
+                            <span class="text-fuchsia-400 font-bold text-2xl">➔</span>
+                            <div
+                                class="flex flex-col items-center w-[60%] bg-white p-3 rounded-xl border border-fuchsia-200 shadow-sm">
+                                <span class="font-extrabold text-fuchsia-800 text-sm mb-1">ACER Magic Update</span>
+                                <span class="text-[10px] text-gray-600 font-bold">Retrace + Truncation + Bias Correction
+                                    + Trust Region</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 17: 벤치마크 (Atari) -->
+        <div class="slide" data-slide="17">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 77.27%;"></div>
+                </div>
+                <div class="mb-4 text-fuchsia-600 font-bold text-lg">4. Architecture & Results</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">17. 벤치마크 (Atari): 압도적인 샘플 효율성</h2>
+                <div class="grid grid-cols-2 gap-10 h-full items-center">
+                    <div class="space-y-6">
+                        <p
+                            class="text-xl text-gray-700 leading-relaxed font-bold bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
+                            57개의 Atari 게임에서 A3C 및 Prioritized Dueling DQN과 정면 승부했습니다.
+                        </p>
+                        <div class="bg-fuchsia-50 p-6 rounded-xl border border-fuchsia-200 shadow-sm space-y-4">
+                            <p class="text-base text-gray-800 font-bold leading-relaxed">
+                                A3C와 동일한 '현실 시간(Wall-clock time)' 내에 학습하면서도, 과거 데이터를 우려먹은(Off-policy) 덕분에 <strong>A3C보다
+                                    훨씬 적은 데이터 수집(약 1/5 수준)만으로 압도적으로 높은 평균 점수에 도달</strong>했습니다. <br><br>
+                                복잡한 3D 환경의 이산 제어에서도 DQN 계열 모델들을 완벽하게 따돌렸습니다.
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic h-full min-h-[350px] flex-col p-8 items-start justify-end pb-12 pl-14 bg-white border border-gray-200 shadow-md relative rounded-3xl">
+                        <div class="absolute left-12 top-10 bottom-12 w-1 bg-gray-300"></div>
+                        <div class="absolute left-12 bottom-12 right-10 h-1 bg-gray-300"></div>
+                        <span class="absolute top-4 left-4 text-sm font-extrabold text-gray-500">Human Normalized
+                            Score</span>
+                        <span class="absolute bottom-4 right-4 text-sm font-extrabold text-gray-500">Data Frames (샘플
+                            량)</span>
+
+                        <!-- A3C Line (Slow) -->
+                        <svg class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 100 100"
+                            preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M 15 85 Q 50 80 80 60" fill="none" stroke="#10b981" stroke-width="3"
+                                stroke-dasharray="4,4" vector-effect="non-scaling-stroke" />
+                        </svg>
+
+                        <!-- ACER Line (Fast and High) -->
+                        <svg class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 100 100"
+                            preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M 15 85 Q 20 40 80 20" fill="none" stroke="#d946ef" stroke-width="5"
+                                vector-effect="non-scaling-stroke" />
+                        </svg>
+
+                        <div
+                            class="absolute top-[25%] left-[30%] bg-fuchsia-100 text-fuchsia-800 px-4 py-2 font-extrabold rounded-lg border border-fuchsia-300 shadow-md z-30">
+                            ACER (적은 데이터로 급상승 🚀)
+                        </div>
+                        <div
+                            class="absolute bottom-[30%] right-[20%] bg-gray-100 text-gray-600 px-3 py-1 font-bold rounded text-xs border border-gray-300 shadow-sm z-30 opacity-80">
+                            A3C (데이터 소모 막심)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 18: Continuous Control -->
+        <div class="slide" data-slide="18">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 81.81%;"></div>
+                </div>
+                <div class="mb-4 text-fuchsia-600 font-bold text-lg">4. Architecture & Results</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">18. 연속 제어(Continuous Control)에서의 위력</h2>
+                <div class="grid grid-cols-2 gap-10 h-full items-center">
+                    <div class="space-y-6">
+                        <div class="bg-white p-6 border-l-8 border-gray-400 rounded-r-2xl shadow-sm space-y-3">
+                            <h4 class="font-extrabold text-gray-800 text-lg">Stochastic Dueling Network (SDQN)</h4>
+                            <p class="text-base text-gray-700 font-medium leading-relaxed">
+                                로봇 제어 같은 연속 공간에서는 $Q$값을 모든 행동에 대해 출력할 수 없습니다. 연구진은 V값과 A(Advantage)값을 분리하여 추정하는 SDQN 구조를
+                                통해 이산(Discrete) ACER를 연속(Continuous) 버전으로 확장했습니다.
+                            </p>
+                        </div>
+                        <div
+                            class="bg-violet-50 p-6 border-l-8 border-violet-500 rounded-r-2xl shadow-sm space-y-3 transform scale-105">
+                            <h4 class="font-extrabold text-violet-900 text-lg">DDPG와의 비교 우위</h4>
+                            <p class="text-base text-gray-800 font-bold leading-relaxed">
+                                DDPG는 불안정하여 설정값(하이퍼파라미터)이 틀어지면 로봇이 넘어지고 수렴하지 못했습니다. 반면 연속 제어용 ACER는 <strong>A3C급의 완벽한 학습
+                                    안정성</strong>을 보이며 물리 시뮬레이터(MuJoCo)의 고난이도 태스크들을 손쉽게 정복했습니다.
+                            </p>
+                        </div>
+                    </div>
+                    <div
+                        class="native-graphic min-h-[350px] relative bg-slate-900 shadow-xl p-8 rounded-3xl flex items-center justify-center border-4 border-slate-700 overflow-hidden">
+                        <div
+                            class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(217,70,239,0.2)_0%,transparent_70%)]">
+                        </div>
+                        <div class="flex items-center justify-around w-full relative z-10 px-4">
+                            <div class="flex flex-col items-center">
+                                <span
+                                    class="text-6xl drop-shadow-[0_0_15px_rgba(255,255,255,0.5)] transform -rotate-12">👾</span>
+                                <span
+                                    class="text-xs font-bold text-gray-300 mt-4 bg-gray-800 px-3 py-1 rounded-full border border-gray-600 shadow-md">Atari
+                                    (이산 제어)</span>
+                            </div>
+
+                            <span class="text-3xl text-fuchsia-400 font-extrabold animate-pulse">➕</span>
+
+                            <div class="flex flex-col items-center transform scale-110">
+                                <span class="text-7xl drop-shadow-[0_0_20px_rgba(255,255,255,0.8)]">🦾</span>
+                                <span
+                                    class="text-sm font-extrabold text-fuchsia-100 mt-4 bg-fuchsia-900 border border-fuchsia-500 px-4 py-2 rounded-full shadow-lg text-center">MuJoCo
+                                    (연속 제어)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 19: Ablation Study -->
+        <div class="slide" data-slide="19">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 86.36%;"></div>
+                </div>
+                <div class="mb-4 text-fuchsia-600 font-bold text-lg">4. Architecture & Results</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">19. Ablation Study: 어떤 마법이 가장 통했나?</h2>
+                <div class="space-y-8 h-full">
+                    <p class="text-xl text-gray-700 font-bold">
+                        ACER의 4가지 혁신(Retrace, Truncation, Bias Correction, Trust Region) 중 하나씩을 제거하며 무엇이 가장 학습에 치명적인지
+                        실험했습니다.
+                    </p>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div
+                            class="bg-white border-l-8 border-gray-400 p-4 rounded-xl shadow-sm flex items-center justify-between">
+                            <h4 class="font-extrabold text-gray-800 text-lg">No Bias Correction (풀칠 제거)</h4>
+                            <span
+                                class="text-sm font-bold text-gray-700 bg-gray-100 px-4 py-1 rounded-lg border border-gray-300">성능
+                                소폭 하락 (편향 발생) 📉</span>
+                        </div>
+                        <div
+                            class="bg-orange-50 border-l-8 border-orange-500 p-4 rounded-xl shadow-sm flex items-center justify-between">
+                            <h4 class="font-extrabold text-orange-900 text-lg">No Trust Region (급발진 허용)</h4>
+                            <span
+                                class="text-sm font-bold text-orange-800 bg-orange-100 px-4 py-1 rounded-lg border border-orange-300">학습
+                                매우 불안정 (절벽 추락) 🧗</span>
+                        </div>
+                        <div
+                            class="bg-red-50 border-l-8 border-red-500 p-6 rounded-xl shadow-md flex items-center justify-between transform scale-[1.02]">
+                            <h4 class="font-extrabold text-red-900 text-xl">No Truncation (가위질 제거)</h4>
+                            <span
+                                class="text-base font-extrabold text-white bg-red-500 px-6 py-2 rounded-xl shadow-sm animate-pulse">분산
+                                폭발! 학습 불가능! 💥</span>
+                        </div>
+                    </div>
+                    <p
+                        class="text-center font-bold text-gray-600 text-base mt-2 bg-gray-100 px-4 py-2 rounded-lg w-fit mx-auto">
+                        결론: <strong>Importance Sampling의 상한선(Truncation)</strong>이 Off-policy 학습의 절대적 생명줄이다.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 20: Summary 1 -->
+        <div class="slide" data-slide="20">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 90.9%;"></div>
+                </div>
+                <div class="mb-4 text-fuchsia-600 font-bold text-lg">4. Conclusion</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">20. 논문 핵심 요약 1: The Best of Both Worlds</h2>
+                <div class="flex flex-col items-center justify-center h-full gap-8">
+                    <div
+                        class="w-full max-w-4xl bg-white p-10 rounded-3xl border-t-8 border-emerald-500 shadow-lg flex flex-col gap-6">
+                        <div class="flex items-center gap-6">
+                            <span class="text-6xl drop-shadow-md">🤝</span>
+                            <div>
+                                <h4 class="font-extrabold text-gray-800 text-2xl mb-2">On-policy의 안정성 + Off-policy의 효율성
+                                </h4>
+                                <p class="text-lg text-gray-600 font-medium leading-relaxed">
+                                    A3C의 검증된 다중 워커 구조(안정성)에 DQN의 Replay Buffer(효율성)를 억지로 끼워 넣는 과정에서 발생하는 <strong>치명적인
+                                        수학적 모순(분산 폭발)을 완벽하게 해결</strong>해 냈습니다.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 21: Summary 2 -->
+        <div class="slide" data-slide="21">
+            <div class="glass-card">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 95.45%;"></div>
+                </div>
+                <div class="mb-4 text-fuchsia-600 font-bold text-lg">4. Conclusion</div>
+                <h2 class="text-3xl font-extrabold mb-6 text-gray-800">21. 논문 핵심 요약 2: Mathematical Masterpiece</h2>
+                <div class="flex flex-col items-center justify-center h-full gap-8">
+                    <div
+                        class="w-full max-w-4xl bg-white p-10 rounded-3xl border-t-8 border-violet-500 shadow-lg flex flex-col gap-6 transform scale-105">
+                        <div class="flex items-center gap-6">
+                            <span class="text-6xl drop-shadow-md">📐</span>
+                            <div>
+                                <h4 class="font-extrabold text-gray-800 text-2xl mb-2">가위질과 풀칠의 미학</h4>
+                                <p class="text-lg text-gray-600 font-medium leading-relaxed">
+                                    Off-policy Actor-Critic을 위해 <strong>1) Retrace를 통한 안전한 타겟 계산, 2) Truncation을 통한 분산
+                                        제어, 3) Bias Correction을 통한 편향 보정, 4) Efficient Trust Region을 통한 파라미터
+                                        방어막</strong>이라는 놀라운 수학적 기법들을 총동원했습니다.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 슬라이드 22: Conclusion -->
+        <div class="slide" data-slide="22">
+            <div class="glass-card justify-center items-center text-center">
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: 100%;"></div>
+                </div>
+                <h2
+                    class="text-6xl font-extrabold mb-10 text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-fuchsia-600 italic tracking-tighter">
+                    "Bridging the Gap"</h2>
+                <div class="max-w-4xl text-2xl text-gray-700 space-y-10 font-bold leading-relaxed">
+                    <p>ACER는 구조적으로 복잡하여 구현이 다소 까다롭다는 한계가 있었지만,<br>이 논문이 보여준 <strong>'가위질(Truncation)'과 '안전지대(Trust
+                            Region)'의 철학</strong>은 <br>이후 등장할 PPO와 SAC 같은 현대 강화학습 알고리즘들의 탄생에 결정적인 영감을 제공했습니다.</p>
+                    <div class="h-2 w-40 bg-gradient-to-r from-emerald-400 to-fuchsia-500 mx-auto rounded-full my-12">
+                    </div>
+                    <h2 class="font-extrabold text-gray-800 tracking-widest uppercase text-6xl">Thank You</h2>
+                    <p
+                        class="text-xl uppercase font-extrabold text-violet-800 bg-violet-50 inline-block px-8 py-4 rounded-full border border-violet-200 shadow-md mt-6 hover:bg-violet-100 transition cursor-pointer">
+                        Q & A Session</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 네비게이션 -->
+        <div id="navBar" class="fixed bottom-10 left-0 right-0 flex justify-center items-center gap-12 z-50">
+            <button id="prevBtn" class="nav-btn group">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                    class="group-hover:text-emerald-500 transition-colors">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </button>
+            <div id="pageIndicator"
+                class="px-8 py-3 bg-white/95 backdrop-blur-md rounded-full border border-gray-200 font-extrabold text-gray-500 tracking-tighter shadow-md text-xl mx-auto">
+                <span id="currentPage" class="text-violet-600 text-2xl">1</span> <span class="mx-2">/</span> 22
+            </div>
+            <button id="nextBtn" class="nav-btn group">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                    class="group-hover:text-fuchsia-500 transition-colors">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 22;
+
+        const showSlide = (n) => {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            const target = document.querySelector(`.slide[data-slide="${n}"]`);
+            if (target) {
+                target.classList.add('active');
+                document.getElementById('currentPage').innerText = n;
+                target.querySelector('.glass-card').scrollTop = 0;
+            }
+        };
+
+        const next = () => { if (currentSlide < totalSlides) { currentSlide++; showSlide(currentSlide); } };
+        const prev = () => { if (currentSlide > 1) { currentSlide--; showSlide(currentSlide); } };
+
+        document.getElementById('nextBtn').addEventListener('click', next);
+        document.getElementById('prevBtn').addEventListener('click', prev);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') next();
+            if (e.key === 'ArrowLeft') prev();
+        });
+
+        // 최초 진입 시 레이아웃 반영
+        showSlide(currentSlide);
+    </script>
+</body>
+
+</html>
